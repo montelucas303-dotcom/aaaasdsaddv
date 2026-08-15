@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel de Links</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1b33;
+    --text: #f2f4f8;
+    --muted: #8f9bb8;
+    --line: rgba(255, 255, 255, 0.07);
+    --line-strong: rgba(255, 255, 255, 0.14);
+    --accent: #7fa8ff;
+    --ok: #6fcf97;
+    --danger: #ef8484;
+    --r: 14px;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  a { color: inherit; }
+  ::selection { background: rgba(127, 168, 255, 0.25); }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 40px 20px 24px;
+  }
+
+  h1 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 0 0 6px;
+    letter-spacing: -0.01em;
+  }
+
+  header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.94rem;
+  }
+
+  /* ---------- Layout ---------- */
+  main {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 0 20px 60px;
+  }
+
+  section + section { margin-top: 36px; }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .section-head h2 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin: 0;
+    color: var(--text);
+  }
+
+  .progress-label {
+    font-size: 0.82rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  /* ---------- Forms ---------- */
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .form-row {
+    flex-wrap: wrap;
+  }
+
+  form input,
+  form textarea {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: var(--r);
+    font-size: 0.9rem;
+    font-family: 'Inter', sans-serif;
+  }
+
+  form input::placeholder,
+  form textarea::placeholder { color: #5c6890; }
+  form input:focus,
+  form textarea:focus { border-color: var(--accent); }
+
+  form textarea {
+    resize: vertical;
+    min-height: 40px;
+    max-height: 120px;
+    line-height: 1.4;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .form-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .form-observacao-wrap {
+    margin-bottom: 10px;
+  }
+
+  form button {
+    align-self: flex-end;
+    background: var(--text);
+    color: var(--bg);
+    border: none;
+    border-radius: var(--r);
+    padding: 10px 18px;
+    font-weight: 600;
+    font-size: 0.86rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  form button:hover { opacity: 0.88; }
+  form button:active { opacity: 0.75; }
+
+  /* ---------- List rows ---------- */
+  .list { display: flex; flex-direction: column; }
+
+  .row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .row:last-child { border-bottom: none; }
+
+  .row-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ok);
+    flex-shrink: 0;
+  }
+
+  .row-name {
+    font-size: 0.92rem;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .row-obs {
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.4;
+    padding-left: 16px;
+  }
+
+  .row.visto { opacity: 0.4; }
+  .row.visto .dot { background: var(--muted); }
+  .row.visto .row-name { text-decoration: line-through; }
+
+  .row-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .row-actions button {
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 500;
+    padding: 6px 9px;
+    border-radius: 8px;
+    color: var(--muted);
+  }
+
+  .row-actions button:hover { background: var(--line); color: var(--text); }
+
+  .row-actions .link-abrir { color: var(--accent); }
+  .row-actions .link-abrir:hover { background: rgba(127, 168, 255, 0.12); color: var(--accent); }
+
+  .row-actions .btn-x {
+    color: var(--muted);
+    font-size: 0.9rem;
+    padding: 6px 8px;
+  }
+  .row-actions .btn-x:hover { color: var(--danger); background: rgba(239, 132, 132, 0.1); }
+
+  .empty {
+    font-size: 0.86rem;
+    color: var(--muted);
+    padding: 18px 4px;
+  }
+
+  .reset-link {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 0.8rem;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    padding: 0;
+  }
+  .reset-link:hover { color: var(--text); }
+
+  .checklist-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 12px;
+  }
+
+  /* ---------- Mobile ---------- */
+  @media (max-width: 480px) {
+    header { padding: 28px 16px 18px; }
+    main { padding: 0 16px 48px; }
+
+    h1 { font-size: 1.2rem; }
+
+    form { flex-wrap: wrap; }
+    form input { flex: 1 1 100%; }
+    form button { flex: 1 1 100%; padding: 10px; }
+
+    .row-name { font-size: 0.88rem; }
+    .row-actions button { font-size: 0.78rem; padding: 6px 7px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Painel de Links</h1>
+  <p>Contas acompanhadas e a checklist da semana.</p>
+</header>
+
+<main>
+
+  <section>
+    <div class="section-head">
+      <h2>Contas do Twitter</h2>
+    </div>
+    <form id="form-twitter">
+      <div class="form-row">
+        <input type="text" id="twitter-nome" placeholder="Nome" required>
+        <input type="url" id="twitter-url" placeholder="https://twitter.com/..." required>
+      </div>
+      <div class="form-observacao-wrap">
+        <textarea id="twitter-obs" placeholder="Observação (opcional) — ex: cobre bastidores de reality shows, costuma antecipar notícias"></textarea>
+      </div>
+      <button type="submit">Adicionar</button>
+    </form>
+    <div class="list" id="lista-twitter"></div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Checklist semanal</h2>
+      <span class="progress-label" id="progress-label">0/0</span>
+    </div>
+    <form id="form-checklist">
+      <div class="form-row">
+        <input type="text" id="checklist-nome" placeholder="Nome" required>
+        <input type="url" id="checklist-url" placeholder="https://..." required>
+      </div>
+      <button type="submit">Adicionar</button>
+    </form>
+    <div class="checklist-toolbar">
+      <button class="reset-link" id="reset-checklist">Resetar semana</button>
+    </div>
+    <div class="list" id="lista-checklist"></div>
+  </section>
+
+</main>
+
+<script>
+  // ---- CONFIGURAÇÃO: cole aqui suas chaves do Supabase ----
+  const SUPABASE_URL = "https://blmwdxdhhivoqeebxsrm.supabase.co";
+  const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJsbXdkeGRoaGl2b3FlZWJ4c3JtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY3OTQyMzMsImV4cCI6MjEwMjM3MDIzM30.uIwfcHRfLKiMpEQzjE1mw0_wToy6_bRCSThqftVveGw";
+  // -----------------------------------------------------------
+
+  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  // ---------- Twitter ----------
+  async function carregarTwitter() {
+    const { data, error } = await supabase
+      .from("twitter_accounts")
+      .select("*")
+      .order("criado_em", { ascending: true });
+    if (error) return console.error(error);
+
+    const container = document.getElementById("lista-twitter");
+    container.innerHTML = "";
+
+    if (!data.length) {
+      container.innerHTML = `<div class="empty">Nenhuma conta adicionada ainda.</div>`;
+      return;
+    }
+
+    data.forEach(item => {
+      const div = document.createElement("div");
+      div.className = "row";
+      div.innerHTML = `
+        <div class="row-top">
+          <div class="row-info">
+            <span class="dot"></span>
+            <span class="row-name">${item.nome}</span>
+          </div>
+          <div class="row-actions">
+            <button class="link-abrir">Abrir</button>
+            <button class="btn-x" aria-label="Remover">✕</button>
+          </div>
+        </div>
+        ${item.observacoes ? `<div class="row-obs">${item.observacoes}</div>` : ""}
+      `;
+      div.querySelector(".link-abrir").addEventListener("click", () => window.open(item.url, "_blank"));
+      div.querySelector(".btn-x").addEventListener("click", () => removerTwitter(item.id));
+      container.appendChild(div);
+    });
+  }
+
+  async function removerTwitter(id) {
+    await supabase.from("twitter_accounts").delete().eq("id", id);
+    carregarTwitter();
+  }
+
+  document.getElementById("form-twitter").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nome = document.getElementById("twitter-nome").value;
+    const url = document.getElementById("twitter-url").value;
+    const observacoes = document.getElementById("twitter-obs").value.trim();
+    await supabase.from("twitter_accounts").insert({ nome, url, observacoes: observacoes || null });
+    e.target.reset();
+    carregarTwitter();
+  });
+
+  // ---------- Checklist ----------
+  async function carregarChecklist() {
+    const { data, error } = await supabase
+      .from("checklist_links")
+      .select("*")
+      .order("criado_em", { ascending: true });
+    if (error) return console.error(error);
+
+    const container = document.getElementById("lista-checklist");
+    container.innerHTML = "";
+
+    const total = data.length;
+    const vistos = data.filter(i => i.visto).length;
+    document.getElementById("progress-label").textContent = `${vistos}/${total}`;
+
+    if (!data.length) {
+      container.innerHTML = `<div class="empty">Nenhum item na checklist ainda.</div>`;
+      return;
+    }
+
+    data.forEach(item => {
+      const div = document.createElement("div");
+      div.className = "row" + (item.visto ? " visto" : "");
+      div.innerHTML = `
+        <div class="row-top">
+          <div class="row-info">
+            <span class="dot"></span>
+            <span class="row-name">${item.nome}</span>
+          </div>
+          <div class="row-actions">
+            <button class="link-abrir">Abrir</button>
+            <button class="btn-toggle">${item.visto ? "Desmarcar" : "Marcar visto"}</button>
+            <button class="btn-x" aria-label="Remover">✕</button>
+          </div>
+        </div>
+      `;
+      div.querySelector(".link-abrir").addEventListener("click", () => window.open(item.url, "_blank"));
+      div.querySelector(".btn-toggle").addEventListener("click", () => alternarVisto(item.id, !item.visto));
+      div.querySelector(".btn-x").addEventListener("click", () => removerChecklist(item.id));
+      container.appendChild(div);
+    });
+  }
+
+  async function alternarVisto(id, visto) {
+    await supabase.from("checklist_links").update({ visto }).eq("id", id);
+    carregarChecklist();
+  }
+
+  async function removerChecklist(id) {
+    await supabase.from("checklist_links").delete().eq("id", id);
+    carregarChecklist();
+  }
+
+  document.getElementById("form-checklist").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nome = document.getElementById("checklist-nome").value;
+    const url = document.getElementById("checklist-url").value;
+    await supabase.from("checklist_links").insert({ nome, url, visto: false });
+    e.target.reset();
+    carregarChecklist();
+  });
+
+  document.getElementById("reset-checklist").addEventListener("click", async () => {
+    await supabase.from("checklist_links").update({ visto: false }).neq("id", "00000000-0000-0000-0000-000000000000");
+    carregarChecklist();
+  });
+
+  // ---------- Inicialização ----------
+  carregarTwitter();
+  carregarChecklist();
+</script>
+
+</body>
+</html>
